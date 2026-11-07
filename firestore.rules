@@ -184,7 +184,10 @@ service cloud.firestore {
       }
 
       match /pendingCaptures/{captureId} {
-        allow read: if isHouseholdMember(householdId) && resource.data.authorUid == request.auth.uid;
+      allow get: if isHouseholdMember(householdId) &&
+        (!exists(/databases/$(database)/documents/households/$(householdId)/pendingCaptures/$(captureId)) ||
+          resource.data.authorUid == request.auth.uid);
+      allow list: if isHouseholdMember(householdId) && resource.data.authorUid == request.auth.uid;
         allow create: if isHouseholdMember(householdId) &&
                       request.resource.data.authorUid == request.auth.uid &&
                       isValidPendingCapture(request.resource.data, householdId, captureId);

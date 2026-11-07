@@ -478,7 +478,7 @@ export function TransactionForm({ householdId, onClose, onNotify, initialData, i
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Gagal memindai struk. Pastikan gambar jelas dan coba lagi.';
       setCaptureError(message);
-      if (message.includes('sudah pernah') || message.includes('sudah tercatat') || (error as { code?: string })?.code === 'permission-denied') setBlockedFingerprint('duplicate');
+      if (message.includes('sudah pernah') || message.includes('sudah tercatat')) setBlockedFingerprint('duplicate');
       onNotify({ title: 'Scan Transaksi Gagal', message });
       setReceiptScanState('error');
     } finally {

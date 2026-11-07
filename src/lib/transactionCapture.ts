@@ -98,6 +98,12 @@ export async function createPendingCapture(
     if (ledgerSnapshot.exists()) {
       throw new Error('Screenshot ini sudah pernah ditambahkan atau dikonfirmasi.');
     }
+    const pendingSnapshot = await transaction.get(pendingRef);
+    if (pendingSnapshot.exists()) {
+      const pendingData = pendingSnapshot.data() as Partial<PendingCapture>;
+      if (pendingData.authorUid === authorUid) return;
+      throw new Error('Screenshot ini sedang menunggu konfirmasi.');
+    }
     transaction.set(pendingRef, pending);
   });
 

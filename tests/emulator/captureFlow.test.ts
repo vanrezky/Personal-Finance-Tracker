@@ -169,6 +169,21 @@ test('pending captures are private, validated, and separate from legacy transact
   assert.equal(ledger.docs[0].data().receiptImage, 'data:image/jpeg;base64,/9j/AA==');
 });
 
+test('retries an existing pending capture idempotently for its author', async () => {
+ const client = await createModularEmulatorClient();
+ const { firestore, householdId: testHouseholdId, userUid } = client;
+ try {
+ await createPendingCapture(firestore, testHouseholdId, userUid, 'Pemilik', fields, fingerprint);
+ assert.equal(
+ await createPendingCapture(firestore, testHouseholdId, userUid, 'Pemilik', fields, fingerprint),
+ fingerprint,
+ );
+ assert.equal((await getDoc(doc(firestore, 'households', testHouseholdId, 'pendingCaptures', fingerprint))).exists(), true);
+ } finally {
+ await deleteApp(client.app);
+ }
+});
+
 test('mocked scan creates only a pending capture, then atomically approves it into the ledger', async () => {
   const client = await createModularEmulatorClient();
   const { firestore, householdId: testHouseholdId, userUid } = client;

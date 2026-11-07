@@ -32,6 +32,8 @@ type FirebaseTokenPayload = {
   email?: string;
 };
 
+class FirebaseTokenError extends Error {}
+
 const MAX_IMAGE_BASE64_LENGTH = 2_000_000;
 const RATE_LIMIT_MAX_REQUESTS = 12;
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -52,15 +54,28 @@ function decodeBase64Url(input: string) {
 function parseJwt(token: string) {
   const [encodedHeader, encodedPayload, signature] = token.split('.');
   if (!encodedHeader || !encodedPayload || !signature) {
-    throw new Error('Token tidak valid.');
+    throw new FirebaseTokenError('Token tidak valid.');
+  }
+
+  let header: { alg?: string; kid?: string };
+  let payload: FirebaseTokenPayload;
+  try {
+    header = JSON.parse(decodeBase64Url(encodedHeader)) as { alg?: string; kid?: string };
+    payload = JSON.parse(decodeBase64Url(encodedPayload)) as FirebaseTokenPayload;
+  } catch {
+    throw new FirebaseTokenError('Token tidak valid.');
+  }
+
+  if (!header || typeof header !== 'object' || !payload || typeof payload !== 'object') {
+    throw new FirebaseTokenError('Token tidak valid.');
   }
 
   return {
     encodedHeader,
     encodedPayload,
     signature,
-    header: JSON.parse(decodeBase64Url(encodedHeader)) as { alg?: string; kid?: string },
-    payload: JSON.parse(decodeBase64Url(encodedPayload)) as FirebaseTokenPayload,
+    header,
+    payload,
   };
 }
 
@@ -253,7 +268,7 @@ export default async function handler(req: VercelLikeRequest, res: VercelLikeRes
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
     const normalizedMessage = message.toLowerCase();
-    const isAuthError = normalizedMessage.includes('token') || normalizedMessage.includes('issuer') || normalizedMessage.includes('kedaluwarsa') || normalizedMessage.includes('login');
+    const isAuthError = error instanceof FirebaseTokenError || normalizedMessage.includes('token') || normalizedMessage.includes('issuer') || normalizedMessage.includes('kedaluwarsa') || normalizedMessage.includes('login');
     if (isAuthError) {
       res.status(401).json({ error: 'Sesi login tidak valid. Silakan login ulang.' });
     } else if (message.includes('Terlalu banyak')) {
